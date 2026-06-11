@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard Logístico</title>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+body{
+    font-family: Arial, sans-serif;
+    margin:0;
+    background:#f4f6f9;
+}
+
+header{
+    background:#4b0082;
+    color:white;
+    padding:20px;
+    text-align:center;
+}
+
+.container{
+    width:95%;
+    margin:auto;
+    padding:20px;
+}
+
+.cards{
+    display:grid;
+    grid-template-columns: repeat(auto-fit,minmax(200px,1fr));
+    gap:15px;
+    margin-bottom:25px;
+}
+
+.card{
+    background:white;
+    padding:20px;
+    border-radius:10px;
+    box-shadow:0 2px 8px rgba(0,0,0,.1);
+    text-align:center;
+}
+
+.card h2{
+    margin:0;
+    color:#4b0082;
+}
+
+.card p{
+    font-size:28px;
+    font-weight:bold;
+    margin-top:10px;
+}
+
+.graficos{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:20px;
+}
+
+.grafico{
+    background:white;
+    padding:20px;
+    border-radius:10px;
+    box-shadow:0 2px 8px rgba(0,0,0,.1);
+}
+
+table{
+    width:100%;
+    border-collapse:collapse;
+    margin-top:20px;
+    background:white;
+}
+
+th{
+    background:#4b0082;
+    color:white;
+}
+
+th,td{
+    padding:10px;
+    border:1px solid #ddd;
+    text-align:center;
+}
+
+.atraso{
+    background:#ffcccc;
+    font-weight:bold;
+}
+
+.critico{
+    background:#ff6b6b;
+    color:white;
+    font-weight:bold;
+}
+
+h3{
+    color:#4b0082;
+}
+
+@media(max-width:768px){
+.graficos{
+grid-template-columns:1fr;
+}
+}
+</style>
+</head>
+<body>
+
+<header>
+<h1>Dashboard Inteligente de Monitoramento Logístico</h1>
+</header>
+
+<div class="container">
+
+<div class="cards">
+<div class="card">
+<h2>Total Entregas</h2>
+<p id="total"></p>
+</div>
+
+<div class="card">
+<h2>Entregas Atrasadas</h2>
+<p id="atrasadas"></p>
+</div>
+
+<div class="card">
+<h2>Taxa de Atraso</h2>
+<p id="taxa"></p>
+</div>
+
+<div class="card">
+<h2>Dias Totais de Atraso</h2>
+<p id="diasAtraso"></p>
+</div>
+</div>
+
+<div class="graficos">
+
+<div class="grafico">
+<h3>Atrasos por Transportadora</h3>
+<canvas id="transportadoraChart"></canvas>
+</div>
+
+<div class="grafico">
+<h3>Dias de Atraso por Região</h3>
+<canvas id="regiaoChart"></canvas>
+</div>
+
+</div>
+
+<h3>Entregas Monitoradas</h3>
+
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Transportadora</th>
+<th>Região</th>
+<th>Prazo</th>
+<th>Dias Reais</th>
+<th>Dias de Atraso</th>
+<th>Status</th>
+</tr>
+</thead>
+
+<tbody id="tabela"></tbody>
+</table>
+
+</div>
+
+<script>
+
+const entregas = [
+{id:301, transp:'RotaMax', regiao:'Sudeste', prazo:3, real:7},
+{id:302, transp:'ViaCargo', regiao:'Sul', prazo:5, real:5},
+{id:303, transp:'FlashLog', regiao:'Nordeste', prazo:4, real:9},
+{id:304, transp:'RotaMax', regiao:'Norte', prazo:6, real:4},
+{id:305, transp:'ViaCargo', regiao:'Centro-Oeste', prazo:2, real:6},
+{id:306, transp:'FlashLog', regiao:'Sul', prazo:5, real:12},
+{id:307, transp:'RotaMax', regiao:'Sul', prazo:6, real:9},
+{id:308, transp:'ViaCargo', regiao:'Sudeste', prazo:3, real:4},
+{id:309, transp:'FlashLog', regiao:'Norte', prazo:5, real:5},
+{id:310, transp:'ViaCargo', regiao:'Nordeste', prazo:4, real:8}
+];
+
+let atrasadas = 0;
+let diasTotais = 0;
+
+const transportadoras = {};
+const regioes = {};
+
+const tabela = document.getElementById("tabela");
+
+entregas.forEach(e => {
+
+let atraso = Math.max(0, e.real - e.prazo);
+
+if(atraso > 0){
+atrasadas++;
+diasTotais += atraso;
+
+transportadoras[e.transp] =
+(transportadoras[e.transp] || 0) + atraso;
+
+regioes[e.regiao] =
+(regioes[e.regiao] || 0) + atraso;
+}
+
+let classe = "";
+
+if(atraso >= 5){
+classe = "critico";
+}else if(atraso > 0){
+classe = "atraso";
+}
+
+tabela.innerHTML += `
+<tr class="${classe}">
+<td>${e.id}</td>
+<td>${e.transp}</td>
+<td>${e.regiao}</td>
+<td>${e.prazo}</td>
+<td>${e.real}</td>
+<td>${atraso}</td>
+<td>${atraso > 0 ? 'Atrasada' : 'No Prazo'}</td>
+</tr>
+`;
+});
+
+document.getElementById("total").innerText =
+entregas.length;
+
+document.getElementById("atrasadas").innerText =
+atrasadas;
+
+document.getElementById("taxa").innerText =
+((atrasadas/entregas.length)*100).toFixed(0) + "%";
+
+document.getElementById("diasAtraso").innerText =
+diasTotais;
+
+new Chart(
+document.getElementById('transportadoraChart'),
+{
+type:'bar',
+data:{
+labels:Object.keys(transportadoras),
+datasets:[{
+label:'Dias de atraso',
+data:Object.values(transportadoras)
+}]
+}
+}
+);
+
+new Chart(
+document.getElementById('regiaoChart'),
+{
+type:'pie',
+data:{
+labels:Object.keys(regioes),
+datasets:[{
+data:Object.values(regioes)
+}]
+}
+}
+);
+
+</script>
+
+</body>
+</html>
